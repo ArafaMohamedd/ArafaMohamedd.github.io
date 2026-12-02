@@ -227,6 +227,21 @@ html:not(.pf-dark):not(:has(.pf-dark)) .pf-trail::before { background: linear-gr
 .pf-dark .pf-shot img { box-shadow: 0 0 0 1px rgba(167,139,250,.14), 0 8px 24px rgba(0,0,0,.55), 0 0 22px rgba(167,139,250,.08); }
 .pf-shot figcaption { margin-top: 7px; font-size: 12px; line-height: 1.35; color: var(--ds-ink-3); text-align: center; }
 @media (min-width: 768px) { .pf-shot { width: 188px; } .pf-shots { gap: 16px; } }
+
+/* Quick-nav tiles: jump straight to a section. */
+.pf-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 22px; }
+.pf-nav a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid color-mix(in srgb, var(--pf-accent) 38%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--pf-accent) 7%, transparent); color: var(--pf-accent); text-decoration: none; font-size: 13px; font-weight: 500; transition: background-color 160ms, border-color 160ms, transform 160ms; }
+.pf-nav a:hover { background: color-mix(in srgb, var(--pf-accent) 13%, transparent); border-color: var(--pf-accent); transform: translateY(-1px); }
+.pf-nav a::before { content: ''; width: 7px; height: 7px; border-radius: 2.5px; background: linear-gradient(135deg, var(--pf-accent), var(--pf-accent-2)); flex: 0 0 auto; }
+html { scroll-behavior: smooth; }
+section.file-group { scroll-margin-top: 18px; }
+/* Scroll reveal: sections and screenshots rise into view one by one. */
+.pf-reveal { opacity: 0; transform: translateY(26px); transition: opacity 1000ms ease, transform 1000ms cubic-bezier(.22, .61, .21, 1); transition-delay: var(--rd, 0ms); }
+.pf-reveal.pf-revealed { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .pf-reveal { opacity: 1; transform: none; transition: none; }
+}
 </style>
 </head>
 <body>
@@ -317,6 +332,7 @@ const t = {
         degreeV: 'Faculty of Computers and Information, Suez Canal University, Ismailia (Oct 2021 to Jul 2025)',
         training: 'Training', trainingV: 'ITI certificate in Flutter, OOP, Dart, Git and project work',
         langs: 'Languages', langsV: 'Arabic (mother tongue), English',
+        navProjects: 'Projects', navAbout: 'About', navSkills: 'Skills', navEducation: 'Education', navContact: 'Contact',
         closing: 'Based on my CV. Project links open the code on GitHub.',
     },
     ar: {
@@ -335,13 +351,14 @@ const t = {
         degreeV: 'كلية الحاسبات والمعلومات، جامعة قناة السويس، الإسماعيلية (أكتوبر 2021 إلى يوليو 2025)',
         training: 'التدريب', trainingV: 'شهادة ITI في Flutter و OOP و Dart و Git والعمل على المشاريع',
         langs: 'اللغات', langsV: 'العربية (اللغة الأم)، الإنجليزية',
+        navProjects: 'المشاريع', navAbout: 'نبذة عني', navSkills: 'المهارات', navEducation: 'التعليم', navContact: 'التواصل',
         closing: 'مبني على سيرتي الذاتية. روابط المشاريع تفتح الكود على GitHub.',
     },
 };
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 let uid = 0;
-const group = (label, heading, body) => { const id = 'g' + (++uid); return `<section class="file-group" aria-labelledby="${id}"><hgroup class="file-group-head"><p class="file-group-label">${esc(label)}</p><h2 id="${id}" class="file-group-heading">${esc(heading)}</h2></hgroup>${body}</section>`; };
+const group = (label, heading, body, anchor) => { const id = 'g' + (++uid); return `<section ${anchor ? `id="${anchor}" ` : ''}class="file-group" aria-labelledby="${id}"><hgroup class="file-group-head"><p class="file-group-label">${esc(label)}</p><h2 id="${id}" class="file-group-heading">${esc(heading)}</h2></hgroup>${body}</section>`; };
 const facts = items => `<dl class="file-facts">${items.map(i => `<div><dt>${esc(i.label)}</dt><dd><bdi>${i.html || esc(i.value)}</bdi></dd></div>`).join('')}</dl>`;
 const link = (href, text) => `<bdi class="pf-ltr"><a class="file-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a></bdi>`;
 const bullets = items => `<ul class="file-bullets">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
@@ -349,19 +366,19 @@ const bullets = items => `<ul class="file-bullets">${items.map(i => `<li>${esc(i
 function view(lang) {
   uid = 0;
   const x = t[lang];
-  let h = `<header class="file-header"><h1 class="file-title">${esc(x.name)}</h1><p class="file-fact">${esc(x.fact)}</p><p class="file-intro">${esc(x.intro)}</p></header>`;
+  let h = `<nav class="pf-nav" aria-label="${lang === 'ar' ? 'أقسام الصفحة' : 'Page sections'}"><a href="#projects">${esc(x.navProjects)}</a><a href="#about">${esc(x.navAbout)}</a><a href="#skills">${esc(x.navSkills)}</a><a href="#education">${esc(x.navEducation)}</a><a href="#contact">${esc(x.navContact)}</a></nav><header class="file-header"><h1 class="file-title">${esc(x.name)}</h1><p class="file-fact">${esc(x.fact)}</p><p class="file-intro">${esc(x.intro)}</p></header>`;
   h += group(x.contact, x.contactH, facts([
     { label: x.email, html: link('mailto:' + links.email, links.email) },
     { label: x.phone, html: link('tel:' + links.phone.replace(/ /g, ''), links.phone) },
     { label: 'GitHub', html: link(links.github, 'ArafaMohamedd') },
     { label: 'LinkedIn', html: link(links.linkedin, x.linkedinV) },
     { label: x.location, value: x.locationV },
-  ]));
-  h += group(x.about, x.aboutH, `<div class="file-text"><p class="file-p">${esc(x.aboutP)}</p></div>`);
-  h += group(x.skills, x.skills, facts(skills[lang]));
-  h += group(x.projects, x.projects, projects[lang].map(p => `<div class="file-text"><div class="file-heading"><span class="file-strong"><bdi>${esc(p.name)}</bdi></span><span class="file-secondary">${esc(p.date + (p.tag ? ' · ' + p.tag : '') + ' · ' + p.stack)}</span></div><p class="file-p">${esc(p.text)}</p>${p.features ? bullets(p.features) : ''}${shots[p.name] ? `<div class="pf-shots"${(p.name === 'Meal App' || p.name === 'BMI Calculator') ? ' style="--pf-r:.55"' : ''} role="group" tabindex="0" aria-label="${esc(p.name)} ${lang === 'ar' ? 'لقطات الشاشة' : 'screenshots'}">${shots[p.name].map(q => `<figure class="pf-shot"><img src="${q.src}" alt="${esc(p.name + ': ' + q[lang])}" width="360" loading="lazy"><figcaption>${esc(q[lang])}</figcaption></figure>`).join('')}</div>` : ''}<p class="file-p"><a class="file-link" href="${esc(hrefs[p.name])}" target="_blank" rel="noopener noreferrer">${esc(x.view)}</a></p></div>`).join(''));
-  h += group(x.exp, x.exp, `<div class="file-text"><div class="file-heading"><span class="file-strong">${esc(x.expRole)}</span><span class="file-secondary">${esc(x.expSub)}</span></div>${bullets(x.expItems)}</div>`);
-  h += group(x.edu, x.eduH, facts([{ label: x.degree, value: x.degreeV }, { label: x.training, value: x.trainingV }, { label: x.langs, value: x.langsV }]));
+  ]), 'contact');
+  h += group(x.about, x.aboutH, `<div class="file-text"><p class="file-p">${esc(x.aboutP)}</p></div>`, 'about');
+  h += group(x.skills, x.skills, facts(skills[lang]), 'skills');
+  h += group(x.projects, x.projects, projects[lang].map(p => `<div class="file-text"><div class="file-heading"><span class="file-strong"><bdi>${esc(p.name)}</bdi></span><span class="file-secondary">${esc(p.date + (p.tag ? ' · ' + p.tag : '') + ' · ' + p.stack)}</span></div><p class="file-p">${esc(p.text)}</p>${p.features ? bullets(p.features) : ''}${shots[p.name] ? `<div class="pf-shots"${(p.name === 'Meal App' || p.name === 'BMI Calculator') ? ' style="--pf-r:.55"' : ''} role="group" tabindex="0" aria-label="${esc(p.name)} ${lang === 'ar' ? 'لقطات الشاشة' : 'screenshots'}">${shots[p.name].map(q => `<figure class="pf-shot"><img src="${q.src}" alt="${esc(p.name + ': ' + q[lang])}" width="360" loading="lazy"><figcaption>${esc(q[lang])}</figcaption></figure>`).join('')}</div>` : ''}<p class="file-p"><a class="file-link" href="${esc(hrefs[p.name])}" target="_blank" rel="noopener noreferrer">${esc(x.view)}</a></p></div>`).join(''), 'projects');
+  h += group(x.exp, x.exp, `<div class="file-text"><div class="file-heading"><span class="file-strong">${esc(x.expRole)}</span><span class="file-secondary">${esc(x.expSub)}</span></div>${bullets(x.expItems)}</div>`, 'experience');
+  h += group(x.edu, x.eduH, facts([{ label: x.degree, value: x.degreeV }, { label: x.training, value: x.trainingV }, { label: x.langs, value: x.langsV }]), 'education');
   h += `<p class="file-closing">${esc(x.closing)}</p>`;
   return h;
 }
@@ -381,6 +398,22 @@ function paint(first) {
   document.title = x.name + ' | ' + x.fact;
   document.querySelector('meta[name=theme-color]').content = dark ? '#07050c' : '#f3effc';
   dyn.innerHTML = view(lang);
+  if (first) armReveal();
+}
+const pfReduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pfIO = (!pfReduce && 'IntersectionObserver' in window) ? new IntersectionObserver(entries => {
+  for (const e of entries) { if (e.isIntersecting) { e.target.classList.add('pf-revealed'); pfIO.unobserve(e.target); } }
+}, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }) : null;
+function armReveal() {
+  if (!pfIO) return;
+  const add = (el, d) => { if (!el || el.classList.contains('pf-reveal')) return; el.style.setProperty('--rd', d + 'ms'); el.classList.add('pf-reveal'); pfIO.observe(el); };
+  add(document.querySelector('.pf-avatar'), 0);
+  add(document.querySelector('.pf-hero'), 150);
+  add(document.querySelector('.pf-nav'), 60);
+  add(document.querySelector('.file-header'), 110);
+  document.querySelectorAll('#dyn > section.file-group').forEach(el => add(el, 0));
+  document.querySelectorAll('.pf-shots').forEach(box => box.querySelectorAll('.pf-shot').forEach((f, i) => add(f, Math.min(i * 110, 880))));
+  add(document.querySelector('.file-closing'), 0);
 }
 document.getElementById('btn-lang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; flips++; paint(); });
 document.getElementById('btn-mode').addEventListener('click', () => { dark = !dark; try { localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light'); } catch (e) {} paint(); });
